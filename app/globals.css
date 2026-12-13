@@ -43,3 +43,19 @@
 .secondaryButton{border:1px solid var(--line);background:#fff;border-radius:8px;padding:10px 15px;font-weight:650;cursor:pointer;color:#475467}
 .btn:disabled{opacity:.6;cursor:wait}
 @media(max-width:560px){.formGrid{grid-template-columns:1fr;gap:0}.modal{padding:19px}.modalBackdrop{align-items:flex-end;padding:8px}.modal{border-radius:16px 16px 10px 10px;max-height:92vh}}
+
+/* Sign-in screen */
+body:has(.loginPage) .side{display:none}
+body:has(.loginPage) .main{margin-left:0;min-height:100vh}
+.loginPage{min-height:100vh;display:grid;place-items:center;padding:28px 16px;background:radial-gradient(ellipse at 50% 0%,#e9edff 0%,#f7f8fb 52%)}
+.loginCard{width:min(440px,100%);background:#fff;border:1px solid var(--line);border-radius:18px;padding:36px;box-shadow:0 18px 60px #24324b12}
+.loginBrand{font-size:22px;font-weight:850;letter-spacing:-.7px;margin-bottom:38px;color:var(--ink)}
+.loginBrand span{color:var(--blue)}
+.loginEyebrow{font-size:9px;letter-spacing:1.6px;font-weight:800;color:#98a2b3;margin:0 0 10px}
+.loginCard h1{font-size:29px;letter-spacing:-1px;margin:0 0 8px}
+.loginSub{font-size:13px;color:var(--muted);margin:0 0 27px}
+.loginForm{display:flex;flex-direction:column;gap:3px}
+.loginForm .fieldLabel{font-size:12px}
+.loginSubmit{width:100%;padding:13px;margin-top:5px}
+.loginFoot{border-top:1px solid var(--line);padding-top:18px;margin:24px 0 0;text-align:center;color:var(--muted);font-size:11px}
+@media(max-width:480px){.loginCard{padding:26px 21px}.loginBrand{margin-bottom:30px}}
