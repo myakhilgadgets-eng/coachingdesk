@@ -19,9 +19,10 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
   if (!membership.rows[0]) redirect('/onboarding');
 
   const role = membership.rows[0].role as string;
+  const platformAdmin = await db.query('SELECT 1 FROM platform_admins WHERE user_id=$1',[session.user.id]);
   return <><aside className="side">
     <Link href="/dashboard" className="logo">▣ Coaching<span>Desk</span></Link>
-    <p>WORKSPACE</p><NavLinks />
+    <p>WORKSPACE</p><NavLinks />{platformAdmin.rowCount ? <Link className="navLink" href="/super-admin">♜ Super Admin</Link> : null}
     <div className="profile">{session.user.name}<br/><small>{membership.rows[0].institute_name} · {role}</small><LogoutButton /></div>
   </aside><main className="main">{children}</main></>;
 }
