@@ -3,8 +3,21 @@ import { Pool } from 'pg';
 import { randomUUID } from 'node:crypto';
 
 const globalForAuth = globalThis as unknown as { authPool?: Pool };
+function databaseConnectionString() {
+  const value = process.env.DATABASE_URL;
+  if (!value || process.env.NODE_ENV !== 'production') return value;
+  try {
+    const url = new URL(value);
+    // Use explicit certificate and hostname verification; avoid legacy pg sslmode warnings.
+    url.searchParams.set('sslmode', 'verify-full');
+    return url.toString();
+  } catch {
+    return value;
+  }
+}
+
 const pool = globalForAuth.authPool ?? new Pool({
-  connectionString: process.env.DATABASE_URL,
+  connectionString: databaseConnectionString(),
   max: 5,
   idleTimeoutMillis: 30000,
   ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: true } : undefined,
