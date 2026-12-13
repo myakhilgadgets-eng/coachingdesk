@@ -11,13 +11,28 @@ async function instituteForUser() {
     [session.user.id],
   );
   if (!result.rows[0]) return { error:'Institute not found for this account', status:403 as const };
-  return { instituteId:result.rows[0].institute_id as string, role:result.rows[0].role as string };
+  return { instituteId:result.rows[0].institute_id as string, role:result.rows[0].role as string, userId:session.user.id };
 }
 
 export async function GET() {
   try {
     const context = await instituteForUser();
     if ('error' in context) return NextResponse.json({error:context.error},{status:context.status});
+    if (context.role === 'student') {
+      const own = await db.query(
+        `SELECT s.id, s.student_name, s.phone, s.email, s.guardian_name, s.guardian_phone,
+                s.admission_date, s.status, s.batch_id, b.name AS batch_name, c.name AS course_name
+         FROM students s
+         LEFT JOIN batches b ON b.id=s.batch_id AND b.institute_id=s.institute_id
+         LEFT JOIN courses c ON c.id=b.course_id AND c.institute_id=s.institute_id
+         WHERE s.institute_id=$1 AND s.user_id=$2 ORDER BY s.created_at DESC`,
+        [context.instituteId, context.userId],
+      );
+      return NextResponse.json({students:own.rows});
+    }
+    if (!['owner','admin','receptionist','teacher'].includes(context.role)) {
+      return NextResponse.json({error:'You do not have permission to view students'},{status:403});
+    }
     const result = await db.query(
       `SELECT s.id, s.student_name, s.phone, s.email, s.guardian_name, s.guardian_phone,
               s.admission_date, s.status, s.batch_id, b.name AS batch_name, c.name AS course_name
