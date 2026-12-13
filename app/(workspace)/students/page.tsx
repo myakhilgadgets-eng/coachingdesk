@@ -3,15 +3,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 type Student = {
-  id: string; student_name: string; phone: string | null; email: string | null;
+  id: string; student_name: string; phone: string | null; email: string | null; batch_id?: string | null;
   guardian_name: string | null; guardian_phone: string | null; status: string;
   admission_date?: string; batch_name?: string | null; course_name?: string | null;
 };
-type FormState = { student_name: string; phone: string; email: string; guardian_name: string; guardian_phone: string; status: string };
-const blank: FormState = { student_name: '', phone: '', email: '', guardian_name: '', guardian_phone: '', status: 'active' };
+type BatchOption = { id: string; name: string; course_name?: string | null; status: string };
+type FormState = { student_name: string; phone: string; email: string; guardian_name: string; guardian_phone: string; status: string; batch_id: string };
+const blank: FormState = { student_name: '', phone: '', email: '', guardian_name: '', guardian_phone: '', status: 'active', batch_id: '' };
 
 export default function Students() {
   const [students, setStudents] = useState<Student[]>([]);
+  const [batches, setBatches] = useState<BatchOption[]>([]);
   const [query, setQuery] = useState('');
   const [form, setForm] = useState<FormState>(blank);
   const [editing, setEditing] = useState<string | null>(null);
@@ -23,10 +25,11 @@ export default function Students() {
   const load = useCallback(async () => {
     setLoading(true); setError('');
     try {
-      const response = await fetch('/api/students', { cache: 'no-store' });
-      const data = await response.json();
+      const [response, batchResponse] = await Promise.all([fetch('/api/students', { cache: 'no-store' }), fetch('/api/batches', { cache: 'no-store' })]);
+      const [data, batchData] = await Promise.all([response.json(), batchResponse.json()]);
       if (!response.ok) throw new Error(data.error || 'Students load nahi ho paaye.');
       setStudents(data.students || []);
+      setBatches((batchData.batches || []).filter((b: BatchOption) => b.status === 'active'));
     } catch (e) { setError(e instanceof Error ? e.message : 'Something went wrong'); }
     finally { setLoading(false); }
   }, []);
@@ -42,7 +45,7 @@ export default function Students() {
   function startEdit(s: Student) {
     setEditing(s.id);
     setForm({ student_name: s.student_name, phone: s.phone || '', email: s.email || '',
-      guardian_name: s.guardian_name || '', guardian_phone: s.guardian_phone || '', status: s.status });
+      guardian_name: s.guardian_name || '', guardian_phone: s.guardian_phone || '', status: s.status, batch_id: s.batch_id || '' });
     setError(''); setOpen(true);
   }
 
@@ -51,7 +54,7 @@ export default function Students() {
     try {
       const response = await fetch(editing ? `/api/students/${editing}` : '/api/students', {
         method: editing ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, batch_id: form.batch_id || null }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Save nahi ho paaya.');
@@ -97,6 +100,7 @@ export default function Students() {
           <label className="fieldLabel">Student name *<input required autoFocus className="formInput" value={form.student_name} onChange={e => setForm({...form, student_name:e.target.value})} placeholder="Full name" /></label>
           <div className="formGrid"><label className="fieldLabel">Phone<input className="formInput" value={form.phone} onChange={e => setForm({...form,phone:e.target.value})} placeholder="Mobile number" /></label><label className="fieldLabel">Email<input type="email" className="formInput" value={form.email} onChange={e => setForm({...form,email:e.target.value})} placeholder="Email address" /></label></div>
           <div className="formGrid"><label className="fieldLabel">Guardian name<input className="formInput" value={form.guardian_name} onChange={e => setForm({...form,guardian_name:e.target.value})} placeholder="Parent / guardian" /></label><label className="fieldLabel">Guardian phone<input className="formInput" value={form.guardian_phone} onChange={e => setForm({...form,guardian_phone:e.target.value})} placeholder="Contact number" /></label></div>
+          <label className="fieldLabel">Assign batch<select className="formInput" value={form.batch_id} onChange={e => setForm({...form,batch_id:e.target.value})}><option value="">No batch assigned</option>{batches.map(b => <option key={b.id} value={b.id}>{b.name}{b.course_name ? ' · ' + b.course_name : ''}</option>)}</select></label>
           {editing && <label className="fieldLabel">Status<select className="formInput" value={form.status} onChange={e => setForm({...form,status:e.target.value})}><option value="active">Active</option><option value="inactive">Inactive</option><option value="completed">Completed</option></select></label>}
           {error && <p className="errorText" role="alert">{error}</p>}
           <div className="modalActions"><button type="button" className="secondaryButton" onClick={() => setOpen(false)}>Cancel</button><button className="btn" disabled={saving}>{saving ? 'Saving…' : editing ? 'Save changes' : 'Add student'}</button></div>
