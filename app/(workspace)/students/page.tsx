@@ -61,7 +61,7 @@ export default function Students() {
   }
 
   async function remove(s: Student) {
-    if (!window.confirm(`Delete ${s.student_name}? Is student ke linked records bhi remove ho sakte hain.`)) return;
+    if (!window.confirm(`Archive ${s.student_name}? Student data aur linked fee/attendance history safe rahegi.`)) return;
     setError('');
     try {
       const response = await fetch(`/api/students/${s.id}`, { method: 'DELETE' });
@@ -86,7 +86,7 @@ export default function Students() {
         {error && !open && <p role="alert" className="errorText">{error}</p>}
         {loading ? <p className="emptyState">Loading students…</p> : filtered.length === 0 ? <div className="emptyState"><h2>{query ? 'No matching students' : 'No students yet'}</h2><p className="sub">{query ? 'Try another search.' : 'Add your first student to start managing admissions.'}</p>{!query && <button className="btn" onClick={startAdd}>＋ Add first student</button>}</div> :
           <div className="tableWrap"><table><thead><tr><th>STUDENT</th><th>CONTACT</th><th>COURSE / BATCH</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>
-            {filtered.map(s => <tr key={s.id}><td><b>{s.student_name}</b><br/><span className="muted">{s.guardian_name ? `Guardian: ${s.guardian_name}` : 'Student'}</span></td><td>{s.phone || '—'}<br/><span className="muted">{s.email || s.guardian_phone || ''}</span></td><td>{s.course_name || '—'}<br/><span className="muted">{s.batch_name || 'No batch assigned'}</span></td><td><span className={s.status === 'active' ? 'tag' : 'statusTag'}>{s.status}</span></td><td><button className="textButton" onClick={() => startEdit(s)}>Edit</button><button className="textButton dangerText" onClick={() => void remove(s)}>Delete</button></td></tr>)}
+            {filtered.map(s => <tr key={s.id}><td><b>{s.student_name}</b><br/><span className="muted">{s.guardian_name ? `Guardian: ${s.guardian_name}` : 'Student'}</span></td><td>{s.phone || '—'}<br/><span className="muted">{s.email || s.guardian_phone || ''}</span></td><td>{s.course_name || '—'}<br/><span className="muted">{s.batch_name || 'No batch assigned'}</span></td><td><span className={s.status === 'active' ? 'tag' : 'statusTag'}>{s.status}</span></td><td><button className="textButton" onClick={() => startEdit(s)}>Edit</button><button className="textButton dangerText" onClick={() => void remove(s)}>Archive</button></td></tr>)}
           </tbody></table></div>}
       </section>
     </div>
