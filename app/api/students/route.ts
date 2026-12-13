@@ -5,53 +5,55 @@ import { db } from '@/lib/db';
 
 async function instituteForUser() {
   const session = await auth.api.getSession({ headers: await headers() });
-  if (!session?.user) return { error: 'Unauthorized', status: 401 as const };
+  if (!session?.user) return { error:'Unauthorized', status:401 as const };
   const result = await db.query(
-    'SELECT institute_id FROM institute_members WHERE user_id = $1 ORDER BY created_at ASC LIMIT 1',
+    'SELECT institute_id, role FROM institute_members WHERE user_id=$1 ORDER BY created_at ASC LIMIT 1',
     [session.user.id],
   );
-  if (!result.rows[0]) return { error: 'Institute not found for this account', status: 403 as const };
-  return { instituteId: result.rows[0].institute_id as string, userId: session.user.id };
+  if (!result.rows[0]) return { error:'Institute not found for this account', status:403 as const };
+  return { instituteId:result.rows[0].institute_id as string, role:result.rows[0].role as string };
 }
 
 export async function GET() {
   try {
     const context = await instituteForUser();
-    if ('error' in context) return NextResponse.json({ error: context.error }, { status: context.status });
+    if ('error' in context) return NextResponse.json({error:context.error},{status:context.status});
     const result = await db.query(
       `SELECT s.id, s.student_name, s.phone, s.email, s.guardian_name, s.guardian_phone,
-              s.admission_date, s.status, s.batch_id, b.name AS batch_name,
-              c.name AS course_name
+              s.admission_date, s.status, s.batch_id, b.name AS batch_name, c.name AS course_name
        FROM students s
-       LEFT JOIN batches b ON b.id = s.batch_id AND b.institute_id = s.institute_id
-       LEFT JOIN courses c ON c.id = b.course_id AND c.institute_id = s.institute_id
-       WHERE s.institute_id = $1
-       ORDER BY s.created_at DESC`,
+       LEFT JOIN batches b ON b.id=s.batch_id AND b.institute_id=s.institute_id
+       LEFT JOIN courses c ON c.id=b.course_id AND c.institute_id=s.institute_id
+       WHERE s.institute_id=$1 ORDER BY s.created_at DESC`,
       [context.instituteId],
     );
-    return NextResponse.json({ students: result.rows });
-  } catch (error) {
-    console.error('GET /api/students failed', error);
-    return NextResponse.json({ error: 'Unable to load students' }, { status: 500 });
+    return NextResponse.json({students:result.rows});
+  } catch(error) {
+    console.error('GET /api/students failed',error);
+    return NextResponse.json({error:'Unable to load students'},{status:500});
   }
 }
 
-export async function POST(request: Request) {
+export async function POST(request:Request) {
   try {
     const context = await instituteForUser();
-    if ('error' in context) return NextResponse.json({ error: context.error }, { status: context.status });
+    if ('error' in context) return NextResponse.json({error:context.error},{status:context.status});
+    if (!['owner','admin','receptionist'].includes(context.role)) return NextResponse.json({error:'You do not have permission to add students'},{status:403});
     const body = await request.json();
-    const name = typeof body.student_name === 'string' ? body.student_name.trim() : '';
-    if (!name) return NextResponse.json({ error: 'Student name is required' }, { status: 400 });
+    const name = typeof body.student_name==='string' ? body.student_name.trim() : '';
+    if (!name) return NextResponse.json({error:'Student name is required'},{status:400});
+    const batchId = body.batch_id || null;
     const result = await db.query(
-      `INSERT INTO students (institute_id, student_name, phone, email, guardian_name, guardian_phone, batch_id, status)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,'active')
-       RETURNING id, student_name, phone, email, guardian_name, guardian_phone, admission_date, status, batch_id`,
-      [context.instituteId, name, body.phone || null, body.email || null, body.guardian_name || null, body.guardian_phone || null, body.batch_id || null],
+      `INSERT INTO students(institute_id,student_name,phone,email,guardian_name,guardian_phone,batch_id,status)
+       SELECT $1,$2,$3,$4,$5,$6,$7,'active'
+       WHERE $7::uuid IS NULL OR EXISTS(SELECT 1 FROM batches WHERE id=$7::uuid AND institute_id=$1)
+       RETURNING id,student_name,phone,email,guardian_name,guardian_phone,admission_date,status,batch_id`,
+      [context.instituteId,name,body.phone||null,body.email||null,body.guardian_name||null,body.guardian_phone||null,batchId],
     );
-    return NextResponse.json({ student: result.rows[0] }, { status: 201 });
-  } catch (error) {
-    console.error('POST /api/students failed', error);
-    return NextResponse.json({ error: 'Unable to create student. Check the selected batch.' }, { status: 500 });
+    if (!result.rowCount) return NextResponse.json({error:'Selected batch does not belong to this institute'},{status:400});
+    return NextResponse.json({student:result.rows[0]},{status:201});
+  } catch(error) {
+    console.error('POST /api/students failed',error);
+    return NextResponse.json({error:'Unable to create student'},{status:500});
   }
 }
