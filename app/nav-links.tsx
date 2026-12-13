@@ -10,6 +10,7 @@ const items = [
   { href: '/attendance', label: 'Attendance', icon: '✓' },
   { href: '/fees', label: 'Fees & payments', icon: '₹' },
   { href: '/courses', label: 'Courses & batches', icon: '▤' },
+  { href: '/team', label: 'Team', icon: '♧' },
   { href: '/settings', label: 'Settings', icon: '⚙' },
 ];
 
