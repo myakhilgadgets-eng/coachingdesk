@@ -9,7 +9,8 @@ const items = [
   { href: '/enquiries', label: 'Enquiries', icon: '＋' },
   { href: '/attendance', label: 'Attendance', icon: '✓' },
   { href: '/fees', label: 'Fees & payments', icon: '₹' },
-  { href: '/courses', label: 'Courses & batches', icon: '▤' },
+  { href: '/courses', label: 'Courses', icon: '▤' },
+  { href: '/batches', label: 'Batches', icon: '▦' },
   { href: '/team', label: 'Team', icon: '♧' },
   { href: '/settings', label: 'Settings', icon: '⚙' },
 ];
